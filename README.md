@@ -4,7 +4,15 @@ AccelSpec inspects the GPU environment behind a machine-learning or scientific w
 
 ## Installation
 
-Use Python 3.11 or 3.12 and [uv](https://docs.astral.sh/uv/). After obtaining a checkout:
+Install [AccelSpec 0.2.0 from PyPI](https://pypi.org/project/accelspec/0.2.0/) into a Python 3.11 or 3.12 environment:
+
+```console
+python -m pip install accelspec==0.2.0
+accelspec --version
+accelspec diagnose
+```
+
+To work from a source checkout, use [uv](https://docs.astral.sh/uv/):
 
 ```console
 uv sync --locked

@@ -1,6 +1,6 @@
 # Release procedure
 
-AccelSpec 0.2.0 is prepared locally. The publishing template is stored as `.github/workflows/release.yml.template`. GitHub Actions only registers workflow files ending in `.yml` or `.yaml`, so the template is inactive.
+The manual publishing workflow is in `.github/workflows/release.yml`. It accepts a reviewed version tag from the repository's default branch, builds and tests the tagged source, and publishes through the protected `pypi` environment.
 
 ## Connect and verify the repository
 
@@ -19,7 +19,7 @@ Wait for the Windows and Ubuntu jobs on Python 3.11 and 3.12 to pass. Enable pri
 1. In GitHub, create the `pypi` environment under **Settings → Environments**. Restrict deployment to `main` and add required reviewers if available.
 2. Confirm the maintainer controls the normalized PyPI project name `accelspec` or can register it. Use [PyPI's publisher page](https://pypi.org/manage/account/publishing/) to add a pending publisher for a new project. For an existing project, add a publisher in that project's settings.
 3. Configure GitHub owner `Harsha754-ml`, repository `AccelSpec`, workflow filename `release.yml`, and environment `pypi`. Use [PyPI's trusted publishing instructions](https://docs.pypi.org/trusted-publishers/) for the registration.
-4. Copy the template to `.github/workflows/release.yml`. Review and merge this activation change on `main`. Check CI again.
+4. Review `.github/workflows/release.yml` on `main`. Confirm that the hosted CI matrix passes for the release commit.
 5. Tag the reviewed commit. Push the tag after confirming that its version matches `pyproject.toml`.
 
 ```console
