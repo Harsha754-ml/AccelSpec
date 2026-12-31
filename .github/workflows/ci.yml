@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        python: ["3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.9.24"
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked --group docs --python ${{ matrix.python }}
+      - run: uv run --no-sync pytest
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync mypy src
+      - run: uv run --no-sync mkdocs build --strict
+      - run: uv run --no-sync accelspec --version
+      - run: uv run --no-sync accelspec diagnose --json
+      - run: uv run --no-sync accelspec validate
+      - name: Verify behavior without GPU tools
+        shell: bash
+        run: |
+          uv run --no-sync python - <<'PY'
+          import os
+          from accelspec import diagnose, validate
+
+          os.environ["PATH"] = ""
+          result = diagnose()
+          assert result.gpus.status == "tool_not_found"
+          assert all(item.status == "not_installed" for item in result.frameworks)
+          relevant = (item for item in validate(result) if item.rule.startswith(("nvidia.", "framework.")))
+          assert all(item.status not in {"incompatible", "probe_failed"} for item in relevant)
+          PY
+      - run: uv build --no-sources
+      - name: Smoke-test clean wheel and source installations
+        shell: bash
+        run: |
+          wheels=(dist/*.whl)
+          sdists=(dist/*.tar.gz)
+          test "${#wheels[@]}" -eq 1
+          test "${#sdists[@]}" -eq 1
+          for artifact in "${wheels[0]}" "${sdists[0]}"; do
+            uv run --isolated --no-project --python "${{ matrix.python }}" --with "./$artifact" accelspec validate --json
+          done
+      - uses: ./
+        if: matrix.python == '3.12'
+        with:
+          output: ci-accelspec-report.json

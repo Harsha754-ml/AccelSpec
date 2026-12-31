@@ -1,0 +1,210 @@
+{
+  "schema_version": "1.1",
+  "rules_version": "1.1",
+  "environment": {
+    "schema_version": "1.1",
+    "accelspec_version": "0.2.0",
+    "system": {
+      "os": "Windows",
+      "os_version": "10.0.26300",
+      "architecture": "AMD64",
+      "logical_processors": 20,
+      "ram_total_bytes": 16780288000,
+      "ram_available_bytes": 4791963648,
+      "python_version": "3.12.7",
+      "python_executable": "python.exe",
+      "environment": "venv"
+    },
+    "gpus": {
+      "status": "detected",
+      "devices": [
+        {
+          "index": 0,
+          "vendor": "NVIDIA",
+          "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+          "driver_version": "621.47",
+          "vram_total_mib": 6141,
+          "vram_used_mib": 521,
+          "compute_capability": "8.9"
+        }
+      ],
+      "issue": null,
+      "unsupported_vendors": []
+    },
+    "cuda": {
+      "driver_cuda_support": "13.5",
+      "toolkit_version": null,
+      "nvcc_detected": false,
+      "detection_source": null
+    },
+    "frameworks": [
+      {
+        "name": "pytorch",
+        "distribution": "torch",
+        "package_version": "2.11.0+cu128",
+        "imported": true,
+        "runtime_version": "12.8",
+        "runtime_source": "PyTorch CUDA build",
+        "gpu_available": true,
+        "gpu_execution": "passed",
+        "status": "probed",
+        "issue": null
+      },
+      {
+        "name": "warp",
+        "distribution": "warp-lang",
+        "package_version": "1.20.1",
+        "imported": true,
+        "runtime_version": "13.4",
+        "runtime_source": "Warp CUDA build",
+        "gpu_available": true,
+        "gpu_execution": "passed",
+        "status": "probed",
+        "issue": null
+      },
+      {
+        "name": "tensorflow",
+        "distribution": null,
+        "package_version": null,
+        "imported": null,
+        "runtime_version": null,
+        "runtime_source": null,
+        "gpu_available": null,
+        "gpu_execution": null,
+        "status": "not_installed",
+        "issue": null
+      },
+      {
+        "name": "jax",
+        "distribution": null,
+        "package_version": null,
+        "imported": null,
+        "runtime_version": null,
+        "runtime_source": null,
+        "gpu_available": null,
+        "gpu_execution": null,
+        "status": "not_installed",
+        "issue": null
+      }
+    ],
+    "platform_adapters": {
+      "source": "windows_display",
+      "status": "detected",
+      "devices": [
+        {
+          "vendor": "Intel",
+          "name": "Intel(R) UHD Graphics",
+          "pci_device_id": "a78b"
+        }
+      ],
+      "issue": null
+    }
+  },
+  "findings": [
+    {
+      "subject": "NVIDIA GPU enumeration",
+      "status": "compatible",
+      "rule": "nvidia.detected",
+      "evidence": {
+        "collector_status": "detected",
+        "gpu_count": 1,
+        "issue": null
+      },
+      "explanation": "The NVIDIA driver management tool enumerated at least one GPU.",
+      "recommendation": null
+    },
+    {
+      "subject": "CUDA compiler and driver evidence",
+      "status": "unknown",
+      "rule": "cuda.compiler.missing",
+      "evidence": {
+        "nvcc_detected": false,
+        "toolkit_version": null,
+        "driver_cuda_support": "13.5",
+        "detection_source": null
+      },
+      "explanation": "A CUDA compiler was not found in the locations searched. GPU frameworks can provide their own CUDA libraries.",
+      "recommendation": "Check the toolkit installation only if you need to compile CUDA code."
+    },
+    {
+      "subject": "pytorch",
+      "status": "compatible",
+      "rule": "framework.execution.passed",
+      "evidence": {
+        "distribution": "torch",
+        "package_version": "2.11.0+cu128",
+        "imported": true,
+        "runtime_version": "12.8",
+        "runtime_source": "PyTorch CUDA build",
+        "gpu_available": true,
+        "gpu_execution": "passed",
+        "issue": null
+      },
+      "explanation": "The framework allocated GPU memory, ran a small computation and returned the expected result.",
+      "recommendation": null
+    },
+    {
+      "subject": "warp",
+      "status": "compatible",
+      "rule": "framework.execution.passed",
+      "evidence": {
+        "distribution": "warp-lang",
+        "package_version": "1.20.1",
+        "imported": true,
+        "runtime_version": "13.4",
+        "runtime_source": "Warp CUDA build",
+        "gpu_available": true,
+        "gpu_execution": "passed",
+        "issue": null
+      },
+      "explanation": "The framework allocated GPU memory, ran a small computation and returned the expected result.",
+      "recommendation": null
+    },
+    {
+      "subject": "tensorflow",
+      "status": "not_installed",
+      "rule": "framework.not_installed",
+      "evidence": {
+        "distribution": null,
+        "package_version": null,
+        "imported": null,
+        "runtime_version": null,
+        "runtime_source": null,
+        "gpu_available": null,
+        "gpu_execution": null,
+        "issue": null
+      },
+      "explanation": "No supported package distribution was found in this Python environment.",
+      "recommendation": "Install a supported build only if you need this framework."
+    },
+    {
+      "subject": "jax",
+      "status": "not_installed",
+      "rule": "framework.not_installed",
+      "evidence": {
+        "distribution": null,
+        "package_version": null,
+        "imported": null,
+        "runtime_version": null,
+        "runtime_source": null,
+        "gpu_available": null,
+        "gpu_execution": null,
+        "issue": null
+      },
+      "explanation": "No supported package distribution was found in this Python environment.",
+      "recommendation": "Install a supported build only if you need this framework."
+    },
+    {
+      "subject": "AMD and Intel display inventory",
+      "status": "unknown",
+      "rule": "adapters.detected",
+      "evidence": {
+        "source": "windows_display",
+        "detected_count": 1,
+        "issue": null
+      },
+      "explanation": "The operating system reports AMD or Intel display adapters. This does not establish a working compute backend.",
+      "recommendation": null
+    }
+  ]
+}

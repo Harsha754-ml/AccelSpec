@@ -1,0 +1,17 @@
+{
+  "status": "completed",
+  "size": 512,
+  "iterations": 30,
+  "device": 0,
+  "workload": "square FP32 matrix multiplication",
+  "warmup_iterations": 2,
+  "timeout_seconds": 25,
+  "mean_ms": 0.05785599946975708,
+  "gflops": 4639.71685668171,
+  "wall_mean_ms": 0.061479999991812896,
+  "device_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "pytorch_version": "2.11.0+cu128",
+  "cuda_build_version": "12.8",
+  "timing": "CUDA events",
+  "issue": null
+}

@@ -1,0 +1,25 @@
+"""Public AccelSpec SDK."""
+
+from accelspec.api import diagnose, discover_gpus, get_version
+from accelspec.collectors.adapters import discover_platform_adapters
+from accelspec.compatibility import validate
+from accelspec.frameworks import detect_frameworks
+from accelspec.manifests import compare_manifests, generate_manifest, load_manifest
+from accelspec.reports import generate_report
+
+__all__ = [
+    "compare_manifests",
+    "detect_frameworks",
+    "diagnose",
+    "discover_gpus",
+    "discover_platform_adapters",
+    "generate_manifest",
+    "generate_report",
+    "get_version",
+    "load_manifest",
+    "validate",
+]
+
+
+def hello() -> str:
+    return "Hello from accelspec!"

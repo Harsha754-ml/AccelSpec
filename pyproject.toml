@@ -1,0 +1,75 @@
+[project]
+name = "accelspec"
+version = "0.2.0"
+description = "Local GPU diagnostics, compatibility checks, and environment manifests"
+readme = "README.md"
+authors = [
+    { name = "Harsha" }
+]
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = [
+    "pydantic>=2.14.4",
+    "rich>=15.0.0",
+    "typer>=0.35.0",
+]
+
+[project.urls]
+Source = "https://github.com/Harsha754-ml/AccelSpec"
+Issues = "https://github.com/Harsha754-ml/AccelSpec/issues"
+Changelog = "https://github.com/Harsha754-ml/AccelSpec/blob/main/CHANGELOG.md"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/accelspec"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/docs",
+    "/.python-version",
+    "/CHANGELOG.md",
+    "/CONTRIBUTING.md",
+    "/LICENSE",
+    "/README.md",
+    "/SECURITY.md",
+    "/mkdocs.yml",
+    "/pyproject.toml",
+    "/uv.lock",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "jsonschema>=4.23",
+]
+docs = ["mkdocs>=1.6,<2"]
+
+[tool.ruff]
+target-version = "py311"
+extend-exclude = [".uv-cache"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "BLE", "PLW1510"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[project.scripts]
+accelspec = "accelspec.cli:app"

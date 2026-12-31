@@ -1,0 +1,27 @@
+{
+  "version": "1.1",
+  "rules": {
+    "framework.probed.true": ["unknown", "The framework reports a visible GPU. GPU execution was not verified.", "Run diagnose --verify-gpu for supported frameworks."],
+    "framework.probed.false": ["warning", "The framework reports no visible GPU in this Python environment.", "Check the framework build, driver, and device visibility if GPU execution is expected."],
+    "framework.execution.passed": ["compatible", "The framework allocated GPU memory, ran a small computation and returned the expected result.", null],
+    "framework.execution.failed": ["incompatible", "The GPU operation returned an unexpected result.", "Check the framework and driver combination with the framework's own diagnostics."],
+    "framework.probed.unknown": ["unknown", "The framework did not provide a device result.", "Check GPU enumeration in the framework directly."],
+    "framework.not_installed": ["not_installed", "No supported package distribution was found in this Python environment.", "Install a supported build only if you need this framework."],
+    "framework.probe_failed": ["probe_failed", "The framework import or device query did not finish successfully.", "Check the package import and device query in the same Python environment."],
+    "framework.unsupported": ["unsupported", "GPU detection is unavailable for this framework configuration.", null],
+    "cuda.compiler.missing": ["unknown", "A CUDA compiler was not found in the locations searched. GPU frameworks can provide their own CUDA libraries.", "Check the toolkit installation only if you need to compile CUDA code."],
+    "cuda.compiler.unreadable": ["warning", "A CUDA compiler was located, but its version could not be read.", "Run nvcc --version in the same environment."],
+    "cuda.compiler.detected": ["unknown", "A CUDA compiler version was detected. A driver and compiler version pair alone cannot establish workload compatibility.", "Consult the requirements for the specific CUDA application or framework build."],
+    "nvidia.detected": ["compatible", "The NVIDIA driver management tool enumerated at least one GPU.", null],
+    "nvidia.partial": ["warning", "The NVIDIA driver management tool returned an incomplete device inventory.", "Run the NVIDIA GPU query directly to inspect the incomplete output."],
+    "nvidia.no_devices": ["unknown", "No GPU was visible to the NVIDIA management tool.", "Check the driver and device visibility if you expect an NVIDIA GPU."],
+    "nvidia.tool_not_found": ["unknown", "NVIDIA management tooling could not be located.", "Check whether nvidia-smi is available on PATH if you expect an NVIDIA GPU."],
+    "nvidia.probe_failed": ["probe_failed", "The NVIDIA device query failed.", "Run nvidia-smi in the same environment to inspect its error."],
+    "vendor.unsupported": ["unsupported", "This snapshot contains no inventory probe for the vendor.", null],
+    "adapters.detected": ["unknown", "The operating system reports AMD or Intel display adapters. This does not establish a working compute backend.", null],
+    "adapters.no_devices": ["unknown", "The display inventory reported no identifiable AMD or Intel adapter.", null],
+    "adapters.incomplete": ["warning", "The experimental display inventory was incomplete.", null],
+    "adapters.probe_failed": ["probe_failed", "The operating system display inventory could not be queried.", null],
+    "adapters.unsupported": ["unsupported", "The experimental AMD and Intel display inventory is unavailable on this platform.", null]
+  }
+}

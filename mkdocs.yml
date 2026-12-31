@@ -1,0 +1,9 @@
+site_name: AccelSpec
+site_description: Local GPU diagnostics and reproducibility snapshots
+theme: mkdocs
+nav:
+  - Overview: index.md
+  - CLI and SDK: reference.md
+  - Development: development.md
+  - Release notes: release-notes.md
+  - Release procedure: releasing.md
