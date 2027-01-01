@@ -4,13 +4,35 @@
 | --- | --- |
 | `accelspec --help` / `accelspec --version` | Command options or installed version. |
 | `accelspec diagnose [--json] [--verify-gpu]` | Environment and device observations with optional PyTorch and Warp execution checks. |
-| `accelspec validate [--json] [--strict] [--verify-gpu \| --manifest FILE]` | Evaluate the current rules against live or saved observations. |
+| `accelspec validate [--json] [--strict] [--verify-gpu \| --manifest FILE]` | Evaluate compatibility findings and any explicit workload requirements against live or saved observations. |
 | `accelspec report [--format json\|markdown\|html] [--manifest FILE] [-o FILE]` | Render a live or saved snapshot. Markdown is the default. |
 | `accelspec manifest export [--verify-gpu] [-o FILE]` | Capture a schema-versioned JSON manifest. |
 | `accelspec manifest compare BEFORE AFTER` | Emit changed values and their paths as JSON. Current available RAM and used VRAM are excluded. |
 | `accelspec benchmark --yes [--size 512] [--iterations 10] [--device 0] [--json]` | Run a bounded synthetic workload on the selected PyTorch CUDA device. |
 
-File exports require a new path. Commands emit JSON directly on stdout in JSON modes. Exit code `0` means the command completed, `1` means validation found an incompatibility or failed probe or the requested benchmark could not run, and `2` indicates invalid usage or file input. Strict validation also treats warnings and unknowns as failures. An absent optional package by itself is informational.
+File exports require a new path. Commands emit JSON directly on stdout in JSON modes. Exit code `0` means the command completed successfully. Exit code `1` means validation found an incompatibility, a failed probe or an unmet explicit requirement, or that a requested benchmark could not run. Exit code `2` indicates invalid usage or file input. Validation usage errors go to stderr and leave stdout empty. Strict validation also treats compatibility warnings and unknowns as failures. An absent optional package by itself is informational.
+
+## Workload requirements
+
+| Repeatable flag | Evidence required | Rule identifier |
+| --- | --- | --- |
+| `--require-framework NAME` | The package was found, imported successfully, and returned a successful probe. GPU visibility may be false or unknown. | `requirement.framework` |
+| `--require-gpu NAME` | A successful probe reported at least one visible GPU. | `requirement.gpu` |
+| `--require-verified-gpu NAME` | A successful probe reported a visible GPU and a passing GPU correctness check. | `requirement.verified_gpu` |
+
+Use the canonical names `pytorch`, `warp`, `tensorflow`, and `jax`. Verified execution is available for PyTorch and Warp. Live verification requires explicit consent via `--verify-gpu`, which enables the existing checks for both supported frameworks when available. A saved manifest supplies recorded evidence without probing the current machine. An older manifest with no execution field cannot satisfy a verified GPU requirement. A manifest records what its producer observed and has no authenticity guarantee.
+
+```console
+accelspec validate --require-framework pytorch
+accelspec validate --require-framework pytorch --require-framework warp
+accelspec validate --require-gpu pytorch --json
+accelspec validate --require-verified-gpu pytorch --verify-gpu
+accelspec validate --manifest environment.json --require-verified-gpu pytorch
+```
+
+All specified requirements must pass alongside the general compatibility checks. A requirement with missing, ambiguous, or insufficient evidence fails even without `--strict`. A visible GPU satisfies visibility alone. The correctness check covers the tested device and operation.
+
+In JSON mode, requirement results append to the existing `findings` array, with the framework name as `subject`. Each result has status `compatible` or `incompatible`, evidence, and a remediation when it fails. Results are deduplicated by rule and framework and sorted by flag order in the table above, then by framework name. `schema_version` still identifies the manifest format and `rules_version` identifies the packaged general compatibility rules. Without requirement flags, the JSON output is identical for the same observations.
 
 ## Compatibility findings
 
@@ -59,6 +81,20 @@ schema = Manifest.model_json_schema()
 ```
 
 Manifest and diagnostic schemas are exposed through the Pydantic models. Phase 2 writes schema 1.1 and can read schema 1.0 manifests. JSON uses `null` for unavailable fields. Comparisons use JSON Pointer paths and distinguish absent keys from null values. Manifest input is limited to 2 MB. A manifest records observations and cannot recreate an environment on its own.
+
+`evaluate_requirements` accepts a `Diagnosis` or a `Manifest` and returns a list of `Finding` objects. It reads only the environment observations and performs no collection or computation on a GPU. Pass an iterable of canonical names for each desired requirement. Invalid names or unsupported verification requests raise `ValueError`. Call `validate` separately if you also need general compatibility findings.
+
+```python
+from pathlib import Path
+
+from accelspec import diagnose, evaluate_requirements, load_manifest
+
+live = evaluate_requirements(diagnose(), require_framework=["pytorch", "warp"])
+saved = load_manifest(Path("environment.json"))
+verified = evaluate_requirements(saved, require_verified_gpu=["pytorch"])
+for finding in [*live, *verified]:
+    print(finding.subject, finding.rule, finding.status)
+```
 
 ## Benchmark scope
 

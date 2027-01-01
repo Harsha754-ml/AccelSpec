@@ -6,6 +6,7 @@ from accelspec.compatibility import validate
 from accelspec.frameworks import detect_frameworks
 from accelspec.manifests import compare_manifests, generate_manifest, load_manifest
 from accelspec.reports import generate_report
+from accelspec.requirements import evaluate_requirements
 
 __all__ = [
     "compare_manifests",
@@ -13,6 +14,7 @@ __all__ = [
     "diagnose",
     "discover_gpus",
     "discover_platform_adapters",
+    "evaluate_requirements",
     "generate_manifest",
     "generate_report",
     "get_version",
