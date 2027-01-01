@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added versioned TOML workload profiles through `validate --profile` and the Python SDK. Profiles combine with explicit requirements and use the existing GPU consent rules.
+
 - Added workload validation to the CLI and Python SDK for required framework probes, GPU visibility, and recorded GPU correctness results.
 - Documented preflight and report artifacts for CPU-only hosted CI and self-hosted GPU runners.
 - Fixed NVIDIA CSV parsing for quoted GPU names containing commas when spaces follow a delimiter. A synthetic padded CSV row reproduced the dropped device; the multiple-GPU fixture now covers it.

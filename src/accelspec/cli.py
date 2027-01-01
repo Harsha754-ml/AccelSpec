@@ -10,12 +10,14 @@ from rich.table import Table
 from rich.text import Text
 
 from accelspec import (
+    WorkloadProfile,
     compare_manifests,
     evaluate_requirements,
     generate_manifest,
     generate_report,
     get_version,
     load_manifest,
+    load_profile,
 )
 from accelspec import diagnose as run_diagnosis
 from accelspec.benchmarks import run_benchmark
@@ -88,6 +90,18 @@ def _requirement_names(
         raise typer.BadParameter(str(error), param_hint=option) from None
 
 
+def _read_profile(path: Path) -> WorkloadProfile:
+    try:
+        return load_profile(path)
+    except ValueError as error:
+        raise typer.BadParameter(str(error), param_hint="--profile") from None
+    except OSError:
+        raise typer.BadParameter(
+            "Could not read the workload profile. Check the path and permissions.",
+            param_hint="--profile",
+        ) from None
+
+
 @app.callback()
 def main(
     version: Annotated[
@@ -148,12 +162,23 @@ def validate(
         list[str] | None,
         typer.Option(help="Require a passed PyTorch or Warp GPU check. Repeatable."),
     ] = None,
+    profile: Annotated[
+        Path | None,
+        typer.Option(help="Read workload requirements from a TOML profile."),
+    ] = None,
 ) -> None:
     """Evaluate scoped GPU compatibility checks and print the evidence."""
-    frameworks = _requirement_names(require_framework, "--require-framework")
-    gpus = _requirement_names(require_gpu, "--require-gpu")
-    verified = _requirement_names(
-        require_verified_gpu, "--require-verified-gpu", verified=True
+    workload = _read_profile(profile) if profile is not None else WorkloadProfile()
+    frameworks = (
+        *workload.require_framework,
+        *_requirement_names(require_framework, "--require-framework"),
+    )
+    gpus = (*workload.require_gpu, *_requirement_names(require_gpu, "--require-gpu"))
+    verified = (
+        *workload.require_verified_gpu,
+        *_requirement_names(
+            require_verified_gpu, "--require-verified-gpu", verified=True
+        ),
     )
     if verify_gpu and snapshot is not None:
         raise typer.BadParameter(
@@ -163,7 +188,9 @@ def validate(
         raise typer.BadParameter(
             "Pass --verify-gpu to consent to live GPU correctness checks, "
             "or pass --manifest to evaluate saved evidence.",
-            param_hint="--require-verified-gpu",
+            param_hint="--profile"
+            if workload.require_verified_gpu
+            else "--require-verified-gpu",
         )
     manifest = generate_manifest(
         _read(snapshot).environment if snapshot is not None else None,

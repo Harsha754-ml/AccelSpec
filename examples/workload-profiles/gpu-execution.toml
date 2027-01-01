@@ -1,0 +1,3 @@
+# Use saved evidence or pass --verify-gpu explicitly in live validation.
+schema_version = "1.0"
+require_verified_gpu = ["pytorch"]

@@ -1,0 +1,3 @@
+# Import and probe PyTorch on a CPU-only runner.
+schema_version = "1.0"
+require_framework = ["pytorch"]

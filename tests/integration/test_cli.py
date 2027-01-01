@@ -2,6 +2,7 @@ import json
 from unittest.mock import Mock
 
 import pytest
+from rich.text import Text
 from typer.testing import CliRunner
 
 from accelspec import (
@@ -175,6 +176,134 @@ def test_saved_workload_validation_reads_recorded_evidence(
         load_manifest(path), require_verified_gpu=["pytorch"]
     )
     assert Manifest.model_validate_json(result.stdout).findings[-1] == finding
+    diagnose.assert_not_called()
+
+
+def test_profile_and_flags_merge_in_stable_order(tmp_path, snapshot, monkeypatch):
+    path = tmp_path / "profile.toml"
+    path.write_text(
+        'schema_version = "1.0"\n'
+        'require_framework = ["warp", "pytorch", "pytorch"]\n'
+        'require_gpu = ["pytorch"]\n',
+        encoding="utf-8",
+    )
+    snapshot.frameworks.append(
+        FrameworkInfo(name="warp", status="probed", imported=True, gpu_available=True)
+    )
+    diagnose = Mock(return_value=snapshot)
+    monkeypatch.setattr(manifests, "diagnose", diagnose)
+    args = [
+        "validate",
+        "--profile",
+        str(path),
+        "--require-framework",
+        "warp",
+        "--require-gpu",
+        "warp",
+        "--require-gpu",
+        "pytorch",
+        "--json",
+    ]
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 0 and result.stderr == ""
+    expected = [
+        ("requirement.framework", "pytorch"),
+        ("requirement.framework", "warp"),
+        ("requirement.gpu", "pytorch"),
+        ("requirement.gpu", "warp"),
+    ]
+    findings = Manifest.model_validate_json(result.stdout).findings
+    assert [
+        (finding.rule, finding.subject)
+        for finding in findings
+        if finding.rule.startswith("requirement.")
+    ] == expected
+    assert runner.invoke(cli.app, [*args, "--strict"]).exit_code == 1
+    assert all(call.kwargs == {"verify_gpu": False} for call in diagnose.call_args_list)
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        ([], 2),
+        (["--verify-gpu"], 0),
+    ],
+)
+def test_live_verified_profile_requires_consent(
+    tmp_path, snapshot, monkeypatch, arguments, expected
+):
+    path = tmp_path / "profile.toml"
+    path.write_text(
+        'schema_version = "1.0"\nrequire_verified_gpu = ["pytorch"]\n',
+        encoding="utf-8",
+    )
+    snapshot.frameworks[0].gpu_execution = "passed"
+    diagnose = Mock(return_value=snapshot)
+    monkeypatch.setattr(manifests, "diagnose", diagnose)
+    result = runner.invoke(
+        cli.app, ["validate", "--profile", str(path), "--json", *arguments], color=True
+    )
+    assert result.exit_code == expected
+    if expected == 0:
+        diagnose.assert_called_once_with(verify_gpu=True)
+        assert (
+            Manifest.model_validate_json(result.stdout).findings[-1].status
+            == "compatible"
+        )
+    else:
+        diagnose.assert_not_called()
+        assert (
+            result.stdout == ""
+            and "--verify-gpu" in Text.from_ansi(result.stderr).plain
+        )
+
+
+@pytest.mark.parametrize(("execution", "expected"), [("passed", 0), (None, 1)])
+def test_saved_profile_uses_recorded_evidence(
+    tmp_path, snapshot, monkeypatch, execution, expected
+):
+    path = tmp_path / "profile.toml"
+    path.write_text(
+        'schema_version = "1.0"\nrequire_verified_gpu = ["pytorch"]\n',
+        encoding="utf-8",
+    )
+    snapshot.frameworks[0].gpu_execution = execution
+    saved = tmp_path / "manifest.json"
+    saved.write_text(generate_manifest(snapshot).model_dump_json(), encoding="utf-8")
+    diagnose = Mock()
+    monkeypatch.setattr(manifests, "diagnose", diagnose)
+    args = ["validate", "--profile", str(path), "--manifest", str(saved), "--json"]
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == expected and result.stderr == ""
+    finding = Manifest.model_validate_json(result.stdout).findings[-1]
+    assert finding.rule == "requirement.verified_gpu"
+    assert finding.evidence["gpu_execution"] == execution
+    assert runner.invoke(cli.app, [*args, "--verify-gpu"]).exit_code == 2
+    diagnose.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        (None, "regular file"),
+        ('schema_version = "1.0"\nverify_gpu = true', "Unknown workload profile field"),
+        ('schema_version = "1.0"\nrequire_verified_gpu = ["jax"]', "unsupported"),
+    ],
+)
+def test_reject_invalid_profile_before_probing(tmp_path, monkeypatch, content, message):
+    path = tmp_path / "invalid.toml"
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    diagnose = Mock()
+    monkeypatch.setattr(manifests, "diagnose", diagnose)
+    result = runner.invoke(
+        cli.app,
+        ["validate", "--profile", str(path), "--verify-gpu", "--json"],
+        color=True,
+    )
+    assert result.exit_code == 2 and result.stdout == ""
+    error = Text.from_ansi(result.stderr).plain
+    assert "--profile" in error and message in error
     diagnose.assert_not_called()
 
 

@@ -1,0 +1,3 @@
+# Check that PyTorch can see a GPU.
+schema_version = "1.0"
+require_gpu = ["pytorch"]
