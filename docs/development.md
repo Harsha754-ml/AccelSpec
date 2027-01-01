@@ -40,7 +40,7 @@ schema_version = "1.0"
 require_framework = ["pytorch"]
 ```
 
-The workflow below assumes your repository has a uv lockfile with a CPU-compatible PyTorch build and uses Python 3.12. It installs AccelSpec in the project's environment after syncing. The source reference targets `main` after workload profiles land. Set it to the feature branch to test a preview, or replace it with a pinned release once the feature ships.
+The workflow below assumes your repository has a uv lockfile with a CPU-compatible PyTorch build and uses Python 3.12. It installs AccelSpec 0.3.0 in the project's environment after syncing.
 
 ```yaml
 name: ML preflight
@@ -59,7 +59,7 @@ jobs:
           version: "0.9.24"
           python-version: "3.12"
       - run: uv sync --locked
-      - run: uv pip install --python .venv/bin/python "accelspec @ git+https://github.com/Harsha754-ml/AccelSpec.git@main"
+      - run: uv pip install --python .venv/bin/python accelspec==0.3.0
       - name: Check required framework
         run: .venv/bin/python -m accelspec.cli validate --profile .github/accelspec/cpu.toml --json > preflight.json
       - name: Upload diagnostic evidence
@@ -82,7 +82,7 @@ require_gpu = ["pytorch"]
 require_verified_gpu = ["pytorch"]
 ```
 
-This workflow runs on manual dispatch. The first step checks visibility alone. The profile in the next step adds a correctness requirement and the command explicitly opts in to GPU execution. The HTML report reuses the saved validation evidence. Enable artifact upload only when your repository's artifact access and retention are appropriate for this diagnostic data. [GitHub workflow artifacts](https://docs.github.com/en/actions/tutorials/store-and-share-data)
+This workflow runs on manual dispatch. The visibility step checks enumeration. The profile in the next step adds a correctness requirement and the command explicitly opts in to GPU execution. The HTML report reuses the saved validation evidence. Enable artifact upload only when your repository's artifact access and retention are appropriate for this diagnostic data. [GitHub workflow artifacts](https://docs.github.com/en/actions/tutorials/store-and-share-data)
 
 ```yaml
 name: GPU preflight
@@ -101,7 +101,7 @@ jobs:
           version: "0.9.24"
           python-version: "3.12"
       - run: uv sync --locked
-      - run: uv pip install --python .venv/bin/python "accelspec @ git+https://github.com/Harsha754-ml/AccelSpec.git@main"
+      - run: uv pip install --python .venv/bin/python accelspec==0.3.0
       - name: Check GPU visibility
         run: .venv/bin/python -m accelspec.cli validate --require-gpu pytorch --json > "$RUNNER_TEMP/gpu-visibility.json"
       - name: Verify GPU correctness
@@ -130,6 +130,6 @@ Validation exits `0` when all required checks and general validation pass, `1` f
 
 ## Proposed roadmap
 
-1. **0.3.0** Workload validation and reusable profiles, clearer CLI and diagnostic recommendations, GitHub Actions examples, container and environment detection, local GPU telemetry snapshots, better offline HTML reports, and public documentation.
-2. **0.4.0** AMD ROCm and Intel oneAPI/XPU probes, Linux GPU verification, TensorFlow and JAX correctness checks, and bounded benchmark comparisons, history, and regression analysis.
-3. **0.5.0** Local monitoring, environment comparison visualizations, diagnostic history, configurable policies, reproducibility reports, and extensible collector and benchmark interfaces.
+1. **Diagnostics and developer experience** Clearer CLI output and diagnostic recommendations, container and environment detection, local GPU telemetry snapshots, better offline HTML reports, and public documentation.
+2. **Hardware and benchmarking** AMD ROCm and Intel oneAPI/XPU probes, Linux GPU verification, TensorFlow and JAX correctness checks, and bounded benchmark comparisons, history, and regression analysis.
+3. **Advanced local tooling** Local monitoring, environment comparison visualizations, diagnostic history, configurable policies, reproducibility reports, and extensible collector and benchmark interfaces.

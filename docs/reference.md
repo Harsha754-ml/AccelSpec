@@ -100,7 +100,7 @@ schema = Manifest.model_json_schema()
 # To run a narrower collection, call discover_gpus() or detect_frameworks().
 ```
 
-Manifest and diagnostic schemas are exposed through the Pydantic models. Phase 2 writes schema 1.1 and can read schema 1.0 manifests. JSON uses `null` for unavailable fields. Comparisons use JSON Pointer paths and distinguish absent keys from null values. Manifest input is limited to 2 MB. A manifest records observations and cannot recreate an environment on its own.
+Manifest and diagnostic schemas are exposed through the Pydantic models. AccelSpec writes schema 1.1 and can read schema 1.0 manifests. JSON uses `null` for unavailable fields. Comparisons use JSON Pointer paths and distinguish absent keys from null values. Manifest input is limited to 2 MB. A manifest records observations and cannot recreate an environment on its own.
 
 `evaluate_requirements` accepts a `Diagnosis` or a `Manifest` and returns a list of `Finding` objects. It reads only the environment observations and performs no collection or computation on a GPU. Pass an iterable of canonical names for each desired requirement. Invalid names or unsupported verification requests raise `ValueError`. Call `validate` separately if you also need general compatibility findings.
 

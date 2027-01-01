@@ -14,6 +14,8 @@ uv run accelspec report --manifest baseline.json --format html -o report.html
 
 Open `report.html` locally. The report includes tables and compatibility evidence and works offline.
 
+Use `accelspec validate --require-framework pytorch` to require a successful PyTorch probe. Save [workload requirements](reference.md#workload-profiles) in a TOML file and pass `--profile workload.toml` to reuse them locally and in CI.
+
 ## Example from the Windows smoke test
 
 Selected fields from `accelspec diagnose --json` on the development laptop:
@@ -32,7 +34,7 @@ Selected fields from `accelspec diagnose --json` on the development laptop:
 
 Validation reported `compatible` for NVIDIA enumeration, `unknown` for compiler and driver evidence, and `not_installed` for all four optional frameworks.
 
-## Support in Phase 2
+## Hardware and framework support
 
 | Area | Coverage |
 | --- | --- |

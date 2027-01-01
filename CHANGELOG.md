@@ -1,14 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
-- Added versioned TOML workload profiles through `validate --profile` and the Python SDK. Profiles combine with explicit requirements and use the existing GPU consent rules.
+- Added workload validation to the CLI and Python SDK for required framework probes, GPU visibility, and recorded GPU correctness results. Live correctness checks for PyTorch and Warp require explicit consent.
+- Added versioned TOML workload profiles through `validate --profile` and the Python SDK. Profiles combine with explicit requirements and deduplicate by requirement kind and framework.
+- Documented profile-based GitHub Actions preflight and report artifacts for CPU-only hosted CI and self-hosted GPU runners.
+- Fixed NVIDIA CSV parsing for quoted GPU names containing commas when spaces follow a delimiter. The multiple-GPU fixture covers the previously dropped row.
 
-- Added workload validation to the CLI and Python SDK for required framework probes, GPU visibility, and recorded GPU correctness results.
-- Documented preflight and report artifacts for CPU-only hosted CI and self-hosted GPU runners.
-- Fixed NVIDIA CSV parsing for quoted GPU names containing commas when spaces follow a delimiter. A synthetic padded CSV row reproduced the dropped device; the multiple-GPU fixture now covers it.
-
-## 0.2.0 — prepared for release
+## 0.2.0
 
 - Added opt-in GPU execution checks for PyTorch and NVIDIA Warp. Device visibility and verified execution now produce separate findings.
 - Added experimental AMD and Intel display inventory for Windows and Linux. This inventory does not establish compute compatibility.

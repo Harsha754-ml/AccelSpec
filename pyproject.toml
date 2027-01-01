@@ -1,6 +1,6 @@
 [project]
 name = "accelspec"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local GPU diagnostics, compatibility checks, and environment manifests"
 readme = "README.md"
 authors = [

@@ -25,20 +25,21 @@ Wait for the Windows and Ubuntu jobs on Python 3.11 and 3.12 to pass. Enable pri
 ```console
 git switch main
 git pull --ff-only origin main
-git tag -a v0.2.0 -m "AccelSpec 0.2.0"
-git push origin refs/tags/v0.2.0
+git tag -a v0.3.0 -m "AccelSpec 0.3.0"
+git push origin refs/tags/v0.3.0
 ```
 
 6. Dispatch the publish workflow from `main` and supply the tag. The build verifies the tag is reachable from the default branch and matches the package version, then runs tests and checks both distributions. The publish job receives OIDC permission and waits for any configured environment approval.
 
 ```console
-gh workflow run release.yml --repo Harsha754-ml/AccelSpec --ref main -f tag=v0.2.0
+gh workflow run release.yml --repo Harsha754-ml/AccelSpec --ref main -f tag=v0.3.0
 gh run list --repo Harsha754-ml/AccelSpec --workflow release.yml --limit 1
 ```
 
-7. Verify the workflow result, package hashes and attestations on PyPI. Install the released version in a clean environment. Publish the GitHub release notes after verifying the package.
+7. Verify the workflow result, package hashes and attestations on PyPI. Install the released version in a clean environment. Download the `python-distributions` artifact from the verified workflow run and compare both distribution hashes with PyPI. Attach the matching distributions when creating the GitHub release.
 
 ```console
-uv run --isolated --no-project --with accelspec==0.2.0 accelspec --version
-gh release create v0.2.0 --repo Harsha754-ml/AccelSpec --verify-tag --title "AccelSpec 0.2.0" --notes-file docs/release-notes.md
+uv run --isolated --no-project --with accelspec==0.3.0 accelspec --version
+gh run download RUN_ID --repo Harsha754-ml/AccelSpec --name python-distributions --dir release-dist
+gh release create v0.3.0 release-dist/accelspec-0.3.0-py3-none-any.whl release-dist/accelspec-0.3.0.tar.gz --repo Harsha754-ml/AccelSpec --verify-tag --title "AccelSpec 0.3.0" --notes-file docs/release-notes.md
 ```

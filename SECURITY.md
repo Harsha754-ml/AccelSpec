@@ -1,6 +1,6 @@
 # Security policy
 
-Version 0.2.0 is the current alpha release line. Security fixes are developed on the default branch.
+Version 0.3.0 is the current alpha release line. Security fixes are developed on the default branch.
 
 ## Report a vulnerability privately
 

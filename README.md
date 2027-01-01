@@ -4,10 +4,10 @@ AccelSpec inspects the GPU environment behind a machine-learning or scientific w
 
 ## Installation
 
-Install [AccelSpec 0.2.0 from PyPI](https://pypi.org/project/accelspec/0.2.0/) into a Python 3.11 or 3.12 environment:
+Install [AccelSpec 0.3.0 from PyPI](https://pypi.org/project/accelspec/0.3.0/) into a Python 3.11 or 3.12 environment:
 
 ```console
-python -m pip install accelspec==0.2.0
+python -m pip install accelspec==0.3.0
 accelspec --version
 accelspec diagnose
 ```
@@ -24,7 +24,7 @@ Build and install the wheel into a separate Python environment with:
 
 ```console
 uv build --no-sources
-uv pip install --python <interpreter> dist/accelspec-0.2.0-py3-none-any.whl
+uv pip install --python <interpreter> dist/accelspec-0.3.0-py3-none-any.whl
 ```
 
 PyTorch, Warp, TensorFlow, and JAX are optional and supplied by the target environment. Install a framework build appropriate for your hardware through its upstream instructions. AccelSpec has no pip extras for ML frameworks. The separate uv dependency groups are `dev` and `docs`.
@@ -42,7 +42,7 @@ PyTorch, Warp, TensorFlow, and JAX are optional and supplied by the target envir
 
 Use `uv run accelspec …` in the checkout. To check a different Python environment, install AccelSpec into that environment and use its `accelspec` executable. GPU correctness checks and benchmarks are opt-in.
 
-The development branch adds repeatable workload requirements. Run the preflight in the same Python environment as your workload.
+Use repeatable workload requirements to check the Python environment that runs your workload.
 
 ```console
 python -m accelspec.cli validate --require-framework pytorch --require-framework warp
