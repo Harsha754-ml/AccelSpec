@@ -6,7 +6,7 @@ from accelspec.collectors import _process, cuda, nvidia
 
 def test_multiple_devices_and_unknown_memory():
     result = nvidia.parse_devices(
-        '2,Second,555.10,4096,[N/A],7.5\n0,"First, GPU",555.10,8192,0,8.9'
+        '2,Second,555.10,4096,[N/A],7.5\n0, "First, GPU", 555.10, 8192, 0, 8.9'
     )
     assert result.status == "detected"
     assert [(gpu.index, gpu.name, gpu.vram_used_mib) for gpu in result.devices] == [

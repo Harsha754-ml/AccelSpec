@@ -1,10 +1,17 @@
 import json
+from unittest.mock import Mock
 
 import pytest
 from typer.testing import CliRunner
 
-from accelspec import cli, manifests
-from accelspec.schemas import FrameworkInfo
+from accelspec import (
+    cli,
+    evaluate_requirements,
+    generate_manifest,
+    load_manifest,
+    manifests,
+)
+from accelspec.schemas import FrameworkInfo, Manifest
 
 runner = CliRunner()
 
@@ -62,6 +69,113 @@ def test_validation_exit_codes(snapshot):
     result = runner.invoke(cli.app, ["validate", "--json"])
     assert result.exit_code == 1
     assert json.loads(result.stdout)["findings"][2]["status"] == "incompatible"
+
+
+def test_workload_validation_json_and_strict(snapshot, monkeypatch):
+    snapshot.frameworks.append(FrameworkInfo(name="warp", status="not_installed"))
+    diagnose = Mock(return_value=snapshot)
+    monkeypatch.setattr(manifests, "diagnose", diagnose)
+    baseline = runner.invoke(cli.app, ["validate", "--json"])
+    assert baseline.exit_code == 0
+    assert Manifest.model_validate_json(baseline.stdout) == generate_manifest(snapshot)
+    args = [
+        "validate",
+        "--json",
+        "--require-gpu",
+        "pytorch",
+        "--require-gpu",
+        "pytorch",
+    ]
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 0 and result.stderr == ""
+    manifest = Manifest.model_validate_json(result.stdout)
+    assert (
+        manifest.findings[:-1] == Manifest.model_validate_json(baseline.stdout).findings
+    )
+    assert manifest.findings[-1].rule == "requirement.gpu"
+    assert runner.invoke(cli.app, [*args, "--strict"]).exit_code == 1
+    result = runner.invoke(
+        cli.app,
+        [*args, "--require-framework", "pytorch", "--require-framework", "warp"],
+    )
+    assert result.exit_code == 1 and result.stderr == ""
+    assert [item["status"] for item in json.loads(result.stdout)["findings"][-3:]] == [
+        "compatible",
+        "incompatible",
+        "compatible",
+    ]
+    assert all(call.kwargs == {"verify_gpu": False} for call in diagnose.call_args_list)
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        (["--require-framework", "torch"], "Unknown framework"),
+        (["--require-gpu", "PyTorch"], "Unknown framework"),
+        (["--require-verified-gpu", "tensorflow"], "unsupported"),
+        (["--require-verified-gpu", "jax", "--verify-gpu"], "unsupported"),
+        (["--require-verified-gpu", "pytorch"], "consent"),
+        (["--manifest", "saved.json", "--verify-gpu"], "GPU execution checks"),
+    ],
+)
+def test_invalid_workload_validation_stops_before_diagnosis(monkeypatch, args, message):
+    diagnose = Mock()
+    monkeypatch.setattr(manifests, "diagnose", diagnose)
+    result = runner.invoke(cli.app, ["validate", "--json", *args])
+    assert result.exit_code == 2 and result.stdout == ""
+    assert message in result.stderr
+    diagnose.assert_not_called()
+
+
+def test_verified_gpu_live_validation_passes_explicit_consent(snapshot, monkeypatch):
+    snapshot.frameworks[0].gpu_execution = "passed"
+    diagnose = Mock(return_value=snapshot)
+    monkeypatch.setattr(manifests, "diagnose", diagnose)
+    result = runner.invoke(
+        cli.app, ["validate", "--require-verified-gpu", "pytorch", "--verify-gpu"]
+    )
+    diagnose.assert_called_once_with(verify_gpu=True)
+    assert result.exit_code == 0
+    assert "passed a GPU correctness check" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("schema", "execution", "status"),
+    [("1.0", None, 1), ("1.1", None, 1), ("1.1", "failed", 1), ("1.1", "passed", 0)],
+)
+def test_saved_workload_validation_reads_recorded_evidence(
+    snapshot, tmp_path, monkeypatch, schema, execution, status
+):
+    diagnose = Mock()
+    monkeypatch.setattr(manifests, "diagnose", diagnose)
+    snapshot.schema_version = schema
+    snapshot.frameworks[0].gpu_execution = execution
+    manifest = generate_manifest(snapshot)
+    manifest.schema_version = schema
+    data = manifest.model_dump(mode="json")
+    # Older manifests can omit the execution field entirely.
+    if schema == "1.0":
+        del data["environment"]["frameworks"][0]["gpu_execution"]
+    data["findings"] = []
+    path = tmp_path / "environment.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    result = runner.invoke(
+        cli.app,
+        [
+            "validate",
+            "--manifest",
+            str(path),
+            "--require-verified-gpu",
+            "pytorch",
+            "--json",
+        ],
+    )
+    assert result.exit_code == status and result.stderr == ""
+    [finding] = evaluate_requirements(
+        load_manifest(path), require_verified_gpu=["pytorch"]
+    )
+    assert Manifest.model_validate_json(result.stdout).findings[-1] == finding
+    diagnose.assert_not_called()
 
 
 def test_export_compare_report_and_input_errors(tmp_path):

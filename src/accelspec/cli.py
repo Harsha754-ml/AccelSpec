@@ -11,6 +11,7 @@ from rich.text import Text
 
 from accelspec import (
     compare_manifests,
+    evaluate_requirements,
     generate_manifest,
     generate_report,
     get_version,
@@ -19,7 +20,8 @@ from accelspec import (
 from accelspec import diagnose as run_diagnosis
 from accelspec.benchmarks import run_benchmark
 from accelspec.reports import ReportFormat, report_sections
-from accelspec.schemas import Manifest
+from accelspec.requirements import _parse_framework
+from accelspec.schemas import FrameworkName, Manifest
 
 app = typer.Typer(
     name="accelspec",
@@ -77,6 +79,15 @@ def _version_callback(value: bool) -> None:
         raise typer.Exit()
 
 
+def _requirement_names(
+    values: list[str] | None, option: str, *, verified: bool = False
+) -> list[FrameworkName]:
+    try:
+        return [_parse_framework(value, verified=verified) for value in values or ()]
+    except ValueError as error:
+        raise typer.BadParameter(str(error), param_hint=option) from None
+
+
 @app.callback()
 def main(
     version: Annotated[
@@ -125,15 +136,46 @@ def validate(
     strict: Annotated[
         bool, typer.Option(help="Also fail on warnings or unknown results.")
     ] = False,
+    require_framework: Annotated[
+        list[str] | None,
+        typer.Option(help="Require a successful framework probe. Repeatable."),
+    ] = None,
+    require_gpu: Annotated[
+        list[str] | None,
+        typer.Option(help="Require a framework-visible GPU. Repeatable."),
+    ] = None,
+    require_verified_gpu: Annotated[
+        list[str] | None,
+        typer.Option(help="Require a passed PyTorch or Warp GPU check. Repeatable."),
+    ] = None,
 ) -> None:
     """Evaluate scoped GPU compatibility checks and print the evidence."""
+    frameworks = _requirement_names(require_framework, "--require-framework")
+    gpus = _requirement_names(require_gpu, "--require-gpu")
+    verified = _requirement_names(
+        require_verified_gpu, "--require-verified-gpu", verified=True
+    )
     if verify_gpu and snapshot is not None:
         raise typer.BadParameter(
             "GPU execution checks require a live diagnosis.", param_hint="--verify-gpu"
         )
+    if verified and snapshot is None and not verify_gpu:
+        raise typer.BadParameter(
+            "Pass --verify-gpu to consent to live GPU correctness checks, "
+            "or pass --manifest to evaluate saved evidence.",
+            param_hint="--require-verified-gpu",
+        )
     manifest = generate_manifest(
         _read(snapshot).environment if snapshot is not None else None,
         verify_gpu=verify_gpu,
+    )
+    manifest.findings.extend(
+        evaluate_requirements(
+            manifest,
+            require_framework=frameworks,
+            require_gpu=gpus,
+            require_verified_gpu=verified,
+        )
     )
     if json_output:
         typer.echo(manifest.model_dump_json(indent=2))

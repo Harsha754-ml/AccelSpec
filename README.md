@@ -34,13 +34,23 @@ PyTorch, Warp, TensorFlow, and JAX are optional and supplied by the target envir
 | Command | What it does |
 | --- | --- |
 | `accelspec diagnose [--json] [--verify-gpu]` | Capture system, GPU, CUDA tooling, and framework observations. |
-| `accelspec validate [--strict] [--manifest FILE]` | Evaluate observations against versioned compatibility rules. |
+| `accelspec validate [--strict] [--manifest FILE]` | Evaluate compatibility findings and any explicit workload requirements. |
 | `accelspec manifest export -o baseline.json` | Save a versioned JSON snapshot. |
 | `accelspec manifest compare baseline.json current.json` | Report stable changes between two snapshots. |
 | `accelspec report --manifest baseline.json --format html -o report.html` | Render a self-contained report. JSON and Markdown are also available. |
 | `accelspec benchmark --yes --size 512 --iterations 30` | Time a bounded FP32 matmul workload with CUDA-enabled PyTorch. |
 
 Use `uv run accelspec …` in the checkout. To check a different Python environment, install AccelSpec into that environment and use its `accelspec` executable. GPU correctness checks and benchmarks are opt-in.
+
+The development branch adds repeatable workload requirements. Run the preflight in the same Python environment as your workload.
+
+```console
+python -m accelspec.cli validate --require-framework pytorch --require-framework warp
+python -m accelspec.cli validate --require-gpu pytorch --json
+python -m accelspec.cli validate --require-verified-gpu pytorch --verify-gpu
+```
+
+See the [requirement flags and exit codes](docs/reference.md#workload-requirements) and the [GitHub Actions examples](docs/development.md#github-actions).
 
 ## Example from a real diagnostic
 
@@ -83,7 +93,7 @@ Driver CUDA support, the system CUDA compiler, and framework build versions are 
 
 ## Architecture and privacy
 
-`collectors/` and isolated framework workers gather observations. Pydantic schemas define the SDK and manifest formats. Packaged rules turn observations into scoped findings, and the CLI, JSON, Markdown, and HTML render the same data. Diagnostics run locally. Review reports before sharing because they can describe hardware and software in use.
+`collectors/` and isolated framework workers gather observations. Pydantic schemas define the SDK and manifest formats. Packaged compatibility rules and explicit workload requirements evaluate those observations. The CLI, JSON, Markdown, and HTML render the same data. Diagnostics run locally. Review reports before sharing because they can describe hardware and software in use.
 
 See the [CLI and SDK reference](docs/reference.md), [contribution guide](CONTRIBUTING.md), [security policy](SECURITY.md), [changelog](CHANGELOG.md), and [release notes](docs/release-notes.md).
 
