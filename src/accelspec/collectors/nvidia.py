@@ -27,7 +27,12 @@ def parse_devices(output: str, *, with_capability: bool = True) -> GPUDiscovery:
         if not line.strip():
             continue
         try:
-            row = [value.strip() for value in next(csv.reader([line], strict=True))]
+            row = [
+                value.strip()
+                for value in next(
+                    csv.reader([line], skipinitialspace=True, strict=True)
+                )
+            ]
             if len(row) != (6 if with_capability else 5):
                 raise ValueError("Unexpected GPU column count")
             index, name, driver, total, used = row[:5]
