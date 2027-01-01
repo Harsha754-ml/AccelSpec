@@ -52,6 +52,22 @@ python -m accelspec.cli validate --require-verified-gpu pytorch --verify-gpu
 
 See the [requirement flags and exit codes](docs/reference.md#workload-requirements) and the [GitHub Actions examples](docs/development.md#github-actions).
 
+### Reusable workload profiles
+
+Save a profile as `workload.toml` and commit it alongside the workload.
+
+```toml
+schema_version = "1.0"
+require_framework = ["pytorch"]
+require_gpu = ["pytorch"]
+```
+
+```console
+accelspec validate --profile workload.toml --require-framework warp --json
+```
+
+Profile and CLI requirements are combined, and repeated checks run once. For a profile with `require_verified_gpu`, pass `--verify-gpu` to consent to a live check or `--manifest environment.json` to evaluate recorded evidence. See the [profile schema and Python loader](docs/reference.md#workload-profiles) and examples for [CPU preflight](examples/workload-profiles/cpu.toml), [GPU visibility](examples/workload-profiles/gpu-visibility.toml), and [verified GPU execution](examples/workload-profiles/gpu-execution.toml).
+
 ## Example from a real diagnostic
 
 The Windows smoke test used an NVIDIA GeForce RTX 4050 Laptop GPU with 6,141 MiB of VRAM, compute capability 8.9, and driver 621.47.

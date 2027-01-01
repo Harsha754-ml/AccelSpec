@@ -41,6 +41,7 @@ include = [
     "/src",
     "/tests",
     "/docs",
+    "/examples/workload-profiles",
     "/.python-version",
     "/CHANGELOG.md",
     "/CONTRIBUTING.md",

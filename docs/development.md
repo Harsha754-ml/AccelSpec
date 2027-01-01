@@ -33,7 +33,14 @@ Read the output path from `steps.gpu.outputs.report`. Artifact publishing is a s
 
 ### CPU-only hosted CI
 
-Use framework requirements for import and probe preflight on ordinary hosted runners. The workflow below assumes your repository has a uv lockfile with a CPU-compatible PyTorch build and uses Python 3.12. It installs AccelSpec in the project's environment after syncing. The source reference targets `main` after the workload validation change lands. Set it to the feature branch to test a preview, or replace it with a pinned release once the feature ships.
+Use a framework-only profile for import and probe preflight on ordinary hosted runners. Save the following as `.github/accelspec/cpu.toml`.
+
+```toml
+schema_version = "1.0"
+require_framework = ["pytorch"]
+```
+
+The workflow below assumes your repository has a uv lockfile with a CPU-compatible PyTorch build and uses Python 3.12. It installs AccelSpec in the project's environment after syncing. The source reference targets `main` after workload profiles land. Set it to the feature branch to test a preview, or replace it with a pinned release once the feature ships.
 
 ```yaml
 name: ML preflight
@@ -54,7 +61,7 @@ jobs:
       - run: uv sync --locked
       - run: uv pip install --python .venv/bin/python "accelspec @ git+https://github.com/Harsha754-ml/AccelSpec.git@main"
       - name: Check required framework
-        run: .venv/bin/python -m accelspec.cli validate --require-framework pytorch --json > preflight.json
+        run: .venv/bin/python -m accelspec.cli validate --profile .github/accelspec/cpu.toml --json > preflight.json
       - name: Upload diagnostic evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
@@ -67,7 +74,15 @@ For a pip-based project, install the project's requirements and AccelSpec into t
 
 ### Self-hosted GPU CI
 
-Use a trusted, provisioned Linux runner with the custom `gpu` label and a lockfile selecting a GPU-enabled PyTorch build. This workflow runs on manual dispatch. The visibility step checks enumeration. The next step opts in to actual GPU execution. The HTML report reuses the saved validation evidence. Enable artifact upload only when your repository's artifact access and retention are appropriate for this diagnostic data. [GitHub workflow artifacts](https://docs.github.com/en/actions/tutorials/store-and-share-data)
+Use a trusted, provisioned Linux runner with the custom `gpu` label and a lockfile selecting a GPU-enabled PyTorch build. Save the following as `.github/accelspec/gpu.toml`.
+
+```toml
+schema_version = "1.0"
+require_gpu = ["pytorch"]
+require_verified_gpu = ["pytorch"]
+```
+
+This workflow runs on manual dispatch. The first step checks visibility alone. The profile in the next step adds a correctness requirement and the command explicitly opts in to GPU execution. The HTML report reuses the saved validation evidence. Enable artifact upload only when your repository's artifact access and retention are appropriate for this diagnostic data. [GitHub workflow artifacts](https://docs.github.com/en/actions/tutorials/store-and-share-data)
 
 ```yaml
 name: GPU preflight
@@ -90,7 +105,7 @@ jobs:
       - name: Check GPU visibility
         run: .venv/bin/python -m accelspec.cli validate --require-gpu pytorch --json > "$RUNNER_TEMP/gpu-visibility.json"
       - name: Verify GPU correctness
-        run: .venv/bin/python -m accelspec.cli validate --require-verified-gpu pytorch --verify-gpu --json > "$RUNNER_TEMP/gpu-execution.json"
+        run: .venv/bin/python -m accelspec.cli validate --profile .github/accelspec/gpu.toml --verify-gpu --json > "$RUNNER_TEMP/gpu-execution.json"
       - name: Render available evidence
         if: ${{ !cancelled() }}
         shell: bash
@@ -111,7 +126,7 @@ jobs:
             ${{ runner.temp }}/gpu-report.html
 ```
 
-Validation exits `0` when all required checks and general validation pass, `1` for an unmet requirement or failing compatibility finding, and `2` for invalid usage or manifest input. GitHub Actions marks a step failed for either nonzero status. Exit `1` still produces JSON evidence. Adding `--strict` also fails on general compatibility warnings and unknowns.
+Validation exits `0` when all required checks and general validation pass, `1` for an unmet requirement or failing compatibility finding, and `2` for invalid usage, manifest input, or profile input. GitHub Actions marks a step failed for either nonzero status. Exit `1` still produces JSON evidence. Adding `--strict` also fails on general compatibility warnings and unknowns.
 
 ## Proposed roadmap
 
