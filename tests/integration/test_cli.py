@@ -2,6 +2,7 @@ import json
 from unittest.mock import Mock
 
 import pytest
+from rich.text import Text
 from typer.testing import CliRunner
 
 from accelspec import (
@@ -240,7 +241,7 @@ def test_live_verified_profile_requires_consent(
     diagnose = Mock(return_value=snapshot)
     monkeypatch.setattr(manifests, "diagnose", diagnose)
     result = runner.invoke(
-        cli.app, ["validate", "--profile", str(path), "--json", *arguments]
+        cli.app, ["validate", "--profile", str(path), "--json", *arguments], color=True
     )
     assert result.exit_code == expected
     if expected == 0:
@@ -251,7 +252,10 @@ def test_live_verified_profile_requires_consent(
         )
     else:
         diagnose.assert_not_called()
-        assert result.stdout == "" and "--verify-gpu" in result.stderr
+        assert (
+            result.stdout == ""
+            and "--verify-gpu" in Text.from_ansi(result.stderr).plain
+        )
 
 
 @pytest.mark.parametrize(("execution", "expected"), [("passed", 0), (None, 1)])
@@ -293,10 +297,13 @@ def test_reject_invalid_profile_before_probing(tmp_path, monkeypatch, content, m
     diagnose = Mock()
     monkeypatch.setattr(manifests, "diagnose", diagnose)
     result = runner.invoke(
-        cli.app, ["validate", "--profile", str(path), "--verify-gpu", "--json"]
+        cli.app,
+        ["validate", "--profile", str(path), "--verify-gpu", "--json"],
+        color=True,
     )
     assert result.exit_code == 2 and result.stdout == ""
-    assert "--profile" in result.stderr and message in result.stderr
+    error = Text.from_ansi(result.stderr).plain
+    assert "--profile" in error and message in error
     diagnose.assert_not_called()
 
 
